@@ -1,36 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Qualifier — Frontend
 
-## Getting Started
+A Next.js app that lets users onboard their company by domain, automatically generates an ICP, and qualify prospects with real‑time progress via WebSockets.
 
-First, run the development server:
+## Tech Stack
+
+- Next.js (App Router), React 19
+- Axios (API), react-hook-form + Zod (forms/validation)
+- socket.io-client (real-time progress)
+- Tailwind CSS
+
+## Requirements
+
+- Node.js 20+
+- Yarn (recommended)
+- A running backend API at `http://localhost:4000`
+
+## Setup
+
+1. Install
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+yarn
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Env
+   Create `.env.local`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+NEXT_PUBLIC_API_URL=http://localhost:3000
+NEXT_PUBLIC_WS_URL=ws://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. Run
 
-## Learn More
+```bash
+yarn dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open http://localhost:3000.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## App Flow
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Auth: login/signup; token stored in `localStorage` and sent via Axios interceptor.
+- Onboarding: if no company exists, a blocking modal requests a domain and connects via WebSocket for progress.
+- ICP: fetched for the user’s company and displayed in the dashboard.
+- Prospects: qualify domains via modal (comma-separated). View details (explanation + enriched data), and “Regenerate” a single prospect.
 
-## Deploy on Vercel
+## Important Commands
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+yarn         # install
+yarn dev     # start dev server
+yarn build   # build
+yarn start   # run production build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project Structure (key parts)
+
+```
+src/
+  app/
+    login/ signup/ dashboard/
+    page.tsx            # entry; handles onboarding redirect
+    providers.tsx       # Auth provider
+  components/
+    onboarding-modal.tsx
+    qualify-prospects-modal.tsx
+    prospect-details-modal.tsx
+    key-value-view.tsx  # renders objects as labeled rows, arrays as badges
+    ui/                 # button, input, card, tabs, spinner, status-badge
+  lib/
+    api/                # axios instance + endpoints (auth, companies, icps, prospects)
+    contexts/           # Auth context
+    services/           # websocket.ts
+    types/              # Company, ICP, Prospect, User
+```
+
+## Decision Rationale
+
+- Next.js App Router: Provides a production-ready React framework with built-in server-side rendering, routing, API routes, and performance optimizations, enabling faster development and better scalability.
+- Axios interceptor: central token injection + 401 handling (redirect to `/login`).
+- react-hook-form + Zod: robust validation (e.g., domain regex), minimal boilerplate.
+- socket.io-client: real-time onboarding progress without polling.
+- Blocking onboarding modal: ensures data model is valid before dashboard access.
+- Modular UI: Ensures a consistent design system with reusable components, minimizing code duplication and accelerating development.
+- Prospect regenerate: reuses the same qualification endpoint with a single domain — simpler backend contract.
+
+## Troubleshooting
+
+- No WS updates: verify `NEXT_PUBLIC_WS_URL` and backend socket is running with valid token.
+- 401s: token missing/expired; you’ll be redirected to `/login`.
+- ICP missing: it’s generated during company creation.
